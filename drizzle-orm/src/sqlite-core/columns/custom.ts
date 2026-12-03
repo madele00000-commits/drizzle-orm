@@ -63,6 +63,7 @@ export class SQLiteCustomColumn<T extends ColumnBaseConfig<'custom', 'SQLiteCust
 	private sqlName: string;
 	private mapTo?: (value: T['data']) => T['driverParam'];
 	private mapFrom?: (value: T['driverParam']) => T['data'];
+	readonly selectFromDb?: (column: SQL) => SQL;
 
 	constructor(
 		table: AnySQLiteTable<{ name: T['tableName'] }>,
@@ -72,6 +73,7 @@ export class SQLiteCustomColumn<T extends ColumnBaseConfig<'custom', 'SQLiteCust
 		this.sqlName = config.customTypeParams.dataType(config.fieldConfig);
 		this.mapTo = config.customTypeParams.toDriver;
 		this.mapFrom = config.customTypeParams.fromDriver;
+		this.selectFromDb = config.customTypeParams.selectFromDb;
 	}
 
 	getSQLType(): string {
@@ -195,6 +197,22 @@ export interface CustomTypeParams<T extends CustomTypeValues> {
 	 * ```
 	 */
 	fromDriver?: (value: T['driverData']) => T['data'];
+
+	/**
+	 * Optional mapping function that is applied to the column when it is read by a `select` query.
+	 * The returned SQL expression replaces the plain column reference in the selection and is
+	 * automatically aliased back to the column name, so `fromDriver` keeps receiving the value
+	 * the database returns for that alias.
+	 *
+	 * @example
+	 * For example, to always select a JSON value through `json_extract`:
+	 * ```
+	 * selectFromDb(column) {
+	 * 	 return sql`json_extract(${column}, '$.value')`;
+	 * },
+	 * ```
+	 */
+	selectFromDb?: (column: SQL) => SQL;
 }
 
 /**

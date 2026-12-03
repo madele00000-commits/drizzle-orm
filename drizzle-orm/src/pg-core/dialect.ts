@@ -6,6 +6,7 @@ import { DrizzleError } from '~/errors.ts';
 import type { MigrationConfig, MigrationMeta } from '~/migrator.ts';
 import {
 	PgColumn,
+	PgCustomColumn,
 	PgDate,
 	PgDateString,
 	PgJson,
@@ -242,7 +243,14 @@ export class PgDialect {
 						chunk.push(sql` as ${sql.identifier(field.fieldAlias)}`);
 					}
 				} else if (is(field, Column)) {
-					if (isSingleTable) {
+					if (is(field, PgCustomColumn) && field.selectFromDb) {
+						chunk.push(
+							field.selectFromDb(
+								isSingleTable ? sql`${sql.identifier(this.casing.getColumnCasing(field))}` : sql`${field}`,
+							),
+							sql` as ${sql.identifier(this.casing.getColumnCasing(field))}`,
+						);
+					} else if (isSingleTable) {
 						chunk.push(sql.identifier(this.casing.getColumnCasing(field)));
 					} else {
 						chunk.push(field);
